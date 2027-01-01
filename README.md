@@ -293,4 +293,4 @@ MIT
 
 Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat: …`, `fix: …`, `docs: …`, `ci: …`), checked by commitlint in CI. Pull requests are squash-merged, so the title becomes the commit message.
 
-Releases are automated by [release-please](https://github.com/googleapis/release-please): a release pull request is kept open on `master` (version bump and `CHANGELOG.md` from the commits); merging it creates the tag and the GitHub release, then publishes the package to npm.
+Releases are automated by [release-please](https://github.com/googleapis/release-please): a release pull request is kept open on `master` (version bump and `CHANGELOG.md` from the commits); merging it creates the tag and the GitHub release, then publishes the package to npm. Once it is published, the release is announced on the English and French Discord channels (message in English), through the webhooks in the repository secrets `DISCORD_WEBHOOK_URL_EN` and `DISCORD_WEBHOOK_URL_FR`; a missing one is skipped.
