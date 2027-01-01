@@ -24,15 +24,8 @@ export type ValueNoiseOptions = PerlinNoiseOptions;
  */
 function generateValueGrid(size: number[], seed: number): Float64Array {
   const rng = createSeededRNG(seed);
-  // The generator returns values in (-1, 0] once its state is negative (negative
-  // seeds): bring them back into [0, 1) so vertex values stay in [-1, 1]
-  const unitRng = () => {
-    const value = rng();
-    return value - Math.floor(value);
-  };
-
   const totalPoints = size.reduce((product, points) => product * points, 1);
-  return Float64Array.from({ length: totalPoints }, () => randomRange(-1, 1, unitRng));
+  return Float64Array.from({ length: totalPoints }, () => randomRange(-1, 1, rng));
 }
 
 /**

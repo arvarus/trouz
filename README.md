@@ -120,7 +120,7 @@ Creates a new PerlinNoise instance.
 **Parameters:**
 
 - `options` (optional): Configuration object
-  - `seed?: number` - Seed for random number generation. If not provided, a random seed is used.
+  - `seed?: number` - Seed for random number generation. Any number works, including negative and non-integer ones. If not provided, a random seed is used.
   - `gridSize?: number[]` - Grid size for each dimension. Default: `[64, 64, 64]`. Each size must be a positive integer, and the array length (the dimension) must be between 1 and 10. The grid wraps around, so smaller values can be used for repeating patterns.
 
 **Example:**
@@ -304,6 +304,12 @@ npm install @arvarus/trouz
 -import { PerlinNoise } from '@arvarus/perlin-noise';
 +import { PerlinNoise } from '@arvarus/trouz';
 ```
+
+## Migrating from 2.x
+
+**Noise values change for a given seed**: 3.0.0 replaces the seeded random generator, so the same `seed` no longer produces the same noise as in 2.x. The API is unchanged. If you depend on the exact output of a seed (a saved world, reference images…), stay on 2.x or regenerate that data.
+
+The previous generator handled negative seeds badly (in 1D, all Perlin gradients were negative) and repeated itself after at most 233280 draws, so seeds differing by 233280 gave the same noise.
 
 ## Migrating from 0.x
 

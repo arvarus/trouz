@@ -13,13 +13,41 @@ export function randomRange(min: number, max: number, rng: () => number): number
 }
 
 /**
- * Creates a seeded pseudo-random number generator returning values in [0, 1)
+ * Scrambles a 32-bit integer (MurmurHash3 finalizer): one-to-one, and every input bit affects
+ * every output bit
+ */
+function mix32(value: number): number {
+  let h = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return h ^ (h >>> 16);
+}
+
+/**
+ * Hashes all 64 bits of a seed into the 32-bit state of the generator
+ */
+function hashSeed(seed: number): number {
+  const view = new DataView(new ArrayBuffer(8));
+  // -0 and 0 are the same seed, but their bits differ
+  view.setFloat64(0, seed === 0 ? 0 : seed);
+  // The bits written for NaN depend on the platform: use a fixed pattern
+  if (Number.isNaN(seed)) {
+    view.setBigUint64(0, 0x7ff8000000000000n);
+  }
+  // DataView is big-endian by default, whatever the machine
+  return mix32(mix32(view.getUint32(0)) ^ view.getUint32(4));
+}
+
+/**
+ * Creates a seeded pseudo-random number generator (mulberry32) returning values in [0, 1)
+ * Any number is a valid seed, and the sequence repeats only after 2^32 draws
  */
 export function createSeededRNG(seed: number): () => number {
-  let value = seed;
+  let state = hashSeed(seed);
   return () => {
-    value = (value * 9301 + 49297) % 233280;
-    return value / 233280;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
   };
 }
 

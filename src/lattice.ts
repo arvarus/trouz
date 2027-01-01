@@ -8,7 +8,7 @@
  */
 export interface PerlinNoiseOptions {
   /**
-   * Seed for random number generation
+   * Seed for random number generation: any number, including negative and non-integer ones
    */
   seed?: number;
   /**
