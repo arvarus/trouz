@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.0.0](https://github.com/arvarus/trouz/compare/v2.1.0...v3.0.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **grid:** noise values change for a given seed.
+
+### Features
+
+* add fractal variants and a generic fbm function ([#47](https://github.com/arvarus/trouz/issues/47)) ([52b0fbe](https://github.com/arvarus/trouz/commit/52b0fbedafdd6a4f446385311da0516809c38d66))
+* add value noise ([#44](https://github.com/arvarus/trouz/issues/44)) ([9d4c93f](https://github.com/arvarus/trouz/commit/9d4c93f127e0b73fc10f137b5fff7e95c2b47206))
+
+
+### Bug Fixes
+
+* **grid:** replace the seeded random generator ([#46](https://github.com/arvarus/trouz/issues/46)) ([081d843](https://github.com/arvarus/trouz/commit/081d84313a03b1e4fb2e8c11513d229de67d646c))
+
 ## [2.1.0](https://github.com/arvarus/trouz/compare/v2.0.0...v2.1.0) (2026-12-30)
 
 
