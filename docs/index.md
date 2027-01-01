@@ -4,7 +4,7 @@ layout: home
 hero:
   name: trouz
   text: Procedural noise in TypeScript
-  tagline: Breton for "noise". Perlin noise from 1 to 10 dimensions, seeded, tileable, zero dependencies.
+  tagline: Breton for "noise". Perlin and value noise from 1 to 10 dimensions, seeded, tileable, zero dependencies.
   actions:
     - theme: brand
       text: Getting started
@@ -18,7 +18,7 @@ hero:
 
 features:
   - title: N-dimensional
-    details: One class for 1D curves, 2D terrain maps, 3D volumes, and up to 10 dimensions.
+    details: The same class covers 1D curves, 2D terrain maps, 3D volumes, and up to 10 dimensions.
   - title: Deterministic
     details: The same seed always gives the same noise, on any machine.
   - title: Tileable

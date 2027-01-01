@@ -1,8 +1,8 @@
 # How it works
 
-trouz implements classic Perlin noise, generalized to any number of dimensions.
+trouz implements classic Perlin noise and value noise, generalized to 1 to 10 dimensions.
 
-## The algorithm
+## Perlin noise
 
 1. **A grid of gradients.** At construction, every node of the grid (`gridSize`) receives a random unit vector, drawn from a seeded pseudo-random generator. This is why a given seed always yields the same noise.
 2. **Dot products.** To compute the noise at a point, the library finds the cell containing it, which has 2<sup>n</sup> corners in n dimensions. For each corner, it takes the dot product between the corner's gradient and the vector from that corner to the point.
@@ -10,13 +10,19 @@ trouz implements classic Perlin noise, generalized to any number of dimensions.
 
 A consequence of this design: the noise is exactly `0` at integer coordinates, and its slope at each node follows the node's gradient.
 
+## Value noise
+
+Value noise skips the gradients. Each grid node receives a random value in `[-1, 1]`, from the same seeded generator, and the values of the 2<sup>n</sup> corners of a cell are blended directly with the same smoothstep curve. The noise therefore equals the node's value at integer coordinates, and its slope is zero there along each axis, which is why it looks blockier than Perlin noise.
+
+The value grid holds exactly `gridSize[i]` nodes along dimension `i`: the node after the last one is the first one again, so the field is continuous across the tile seam.
+
 ## Wrapping
 
 Coordinates are wrapped with a modulo on `gridSize` before the lookup, so the field repeats every `gridSize[i]` units along dimension `i`. That makes tileable textures free, and also means a larger grid does not make the field "bigger", only less repetitive.
 
 ## fBm
 
-Fractional Brownian motion sums octaves of the same noise:
+Fractional Brownian motion sums octaves of the same noise, Perlin or value:
 
 ```
 fbm(p) = Σ amplitude_k · noise(p · lacunarity^k) / Σ amplitude_k

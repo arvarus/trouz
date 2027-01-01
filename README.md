@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/arvarus/trouz/actions/workflows/ci.yml/badge.svg)](https://github.com/arvarus/trouz/actions/workflows/ci.yml)
 
-**trouz** (Breton for "noise") is a procedural noise toolkit in TypeScript. It currently provides Perlin noise, supporting 1 to 10 dimensions.
+**trouz** (Breton for "noise") is a procedural noise toolkit in TypeScript. It provides Perlin noise and value noise, both supporting 1 to 10 dimensions.
 
 > Formerly published as `@arvarus/perlin-noise`.
 
@@ -78,6 +78,19 @@ const value1 = noise1.noise([5.5, 5.5]);
 const value2 = noise2.noise([5.5, 5.5]);
 
 console.log(value1 === value2); // true - same seed produces same result
+```
+
+### Value Noise
+
+`ValueNoise` takes the same options and has the same methods as `PerlinNoise`. Instead of gradients, it draws a random value in `[-1, 1]` at each grid vertex and interpolates between them, giving a blockier, simpler noise:
+
+```typescript
+import { ValueNoise } from '@arvarus/trouz';
+
+const noise = new ValueNoise({ seed: 42, gridSize: [64, 64] });
+
+const value = noise.noise2D(10.5, 20.3); // in range [-1, 1]
+const detailed = noise.fbm2D(10.5, 20.3, { octaves: 5 });
 ```
 
 ## Examples
@@ -221,6 +234,29 @@ Convenience method over `fbm` for the common 2D case. Requires the instance to h
 
 - `Error` - If the grid dimension is not 2, or if the options are invalid
 
+### `ValueNoise`
+
+Class for generating value noise: seeded random values at the grid vertices, interpolated with a smoothstep curve. Supports 1 to 10 dimensions.
+
+```typescript
+new ValueNoise(options?: ValueNoiseOptions)
+```
+
+The options, defaults, validations and errors are the same as for [`PerlinNoise`](#perlinnoise). The grid has `gridSize[i]` values along dimension `i` and repeats after that, so the noise is tileable and continuous across the tile seam.
+
+| Method                       | Returns                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `noise(coordinates)`         | Noise value in `[-1, 1]`. At integer coordinates it is the vertex value, usually not `0` |
+| `noise2D(x, y)`              | Same as `noise([x, y])`; requires a 2D grid                                              |
+| `fbm(coordinates, options?)` | fBm value in `[-1, 1]`, with the same [`FBMOptions`](#fbmoptions) as `PerlinNoise`       |
+| `fbm2D(x, y, options?)`      | Same as `fbm([x, y], options)`; requires a 2D grid                                       |
+
+The methods throw in the same cases as their `PerlinNoise` counterparts.
+
+### `ValueNoiseOptions`
+
+Configuration type for the `ValueNoise` constructor, identical to `PerlinNoiseOptions`.
+
 ### `PerlinNoiseOptions`
 
 Configuration interface for the `PerlinNoise` constructor.
@@ -239,7 +275,7 @@ interface PerlinNoiseOptions {
 
 ### `FBMOptions`
 
-Configuration interface for the `fbm` and `fbm2D` methods.
+Configuration interface for the `fbm` and `fbm2D` methods of both classes.
 
 ```typescript
 interface FBMOptions {
@@ -272,7 +308,7 @@ npm install @arvarus/trouz
 ## Migrating from 0.x
 
 - **Noise values changed**: version 0.x interpolated dimensions in reversed order, which made the noise discontinuous across cell boundaries. This is fixed in 1.0, so values generated for a given seed differ from 0.x.
-- **Trimmed exports**: the internal helpers `generateGradientGrid`, `getGradientAt`, `GridDimension` and `GradientVector` are no longer exported from the package root. The public API is `PerlinNoise`, `PerlinNoiseOptions` and `FBMOptions`.
+- **Trimmed exports**: the internal helpers `generateGradientGrid`, `getGradientAt`, `GridDimension` and `GradientVector` are no longer exported from the package root. The public API is `PerlinNoise`, `ValueNoise`, `PerlinNoiseOptions`, `ValueNoiseOptions` and `FBMOptions`.
 
 ## Development
 

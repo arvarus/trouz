@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { PerlinNoise } from '@arvarus/trouz';
+import { PerlinNoise, ValueNoise } from '@arvarus/trouz';
 import { computed, onMounted, ref, watch } from 'vue';
 
 const SIZE = 128;
 const GRID = 64;
 
+const ALGORITHMS = {
+  perlin: { name: 'Perlin noise', className: 'PerlinNoise', Noise: PerlinNoise },
+  value: { name: 'Value noise', className: 'ValueNoise', Noise: ValueNoise },
+};
+
+const algorithm = ref<keyof typeof ALGORITHMS>('perlin');
 const seed = ref(42);
 const mode = ref<'noise' | 'fbm'>('fbm');
 const cells = ref(4);
@@ -40,7 +46,10 @@ function terrainColor(t: number): [number, number, number] {
   return [250, 250, 252];
 }
 
-const noise = computed(() => new PerlinNoise({ seed: seed.value, gridSize: [GRID, GRID] }));
+const selected = computed(() => ALGORITHMS[algorithm.value]);
+const noise = computed(
+  () => new selected.value.Noise({ seed: seed.value, gridSize: [GRID, GRID] }),
+);
 
 function draw() {
   const el = canvas.value;
@@ -79,7 +88,7 @@ function schedule() {
 }
 
 onMounted(draw);
-watch([seed, mode, cells, octaves, lacunarity, persistence, palette], schedule);
+watch([algorithm, seed, mode, cells, octaves, lacunarity, persistence, palette], schedule);
 
 function randomSeed() {
   seed.value = Math.floor(Math.random() * 1_000_000);
@@ -90,7 +99,7 @@ const snippet = computed(() => {
     mode.value === 'fbm'
       ? `noise.fbm2D(x, y, { octaves: ${octaves.value}, lacunarity: ${lacunarity.value}, persistence: ${persistence.value} })`
       : 'noise.noise2D(x, y)';
-  return `const noise = new PerlinNoise({ seed: ${seed.value}, gridSize: [${GRID}, ${GRID}] });\nconst value = ${call}; // x, y in 0..${cells.value}`;
+  return `const noise = new ${selected.value.className}({ seed: ${seed.value}, gridSize: [${GRID}, ${GRID}] });\nconst value = ${call}; // x, y in 0..${cells.value}`;
 });
 </script>
 
@@ -101,9 +110,17 @@ const snippet = computed(() => {
       :width="SIZE"
       :height="SIZE"
       role="img"
-      aria-label="2D Perlin noise rendered with the selected parameters"
+      :aria-label="`2D ${selected.name} rendered with the selected parameters`"
     />
     <form class="controls" @submit.prevent>
+      <label>
+        Algorithm
+        <select v-model="algorithm">
+          <option v-for="(option, key) in ALGORITHMS" :key="key" :value="key">
+            {{ option.name }}
+          </option>
+        </select>
+      </label>
       <label>
         Mode
         <select v-model="mode">

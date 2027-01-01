@@ -14,7 +14,8 @@ const typedocSidebar: DefaultTheme.SidebarItem[] = existsSync(typedocSidebarPath
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: 'trouz',
-  description: 'Procedural noise toolkit in TypeScript: Perlin noise in 1 to 10 dimensions.',
+  description:
+    'Procedural noise toolkit in TypeScript: Perlin noise and value noise in 1 to 10 dimensions.',
   lang: 'en-US',
   // Published on GitHub Pages at https://trouz.arvarus.com/ (custom domain, served from the root).
   base: '/',

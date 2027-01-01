@@ -8,14 +8,14 @@ export type GradientVector = number | number[];
 /**
  * Generates a random number between min and max (inclusive)
  */
-function randomRange(min: number, max: number, rng: () => number): number {
+export function randomRange(min: number, max: number, rng: () => number): number {
   return min + rng() * (max - min);
 }
 
 /**
  * Creates a seeded pseudo-random number generator returning values in [0, 1)
  */
-function createSeededRNG(seed: number): () => number {
+export function createSeededRNG(seed: number): () => number {
   let value = seed;
   return () => {
     value = (value * 9301 + 49297) % 233280;
