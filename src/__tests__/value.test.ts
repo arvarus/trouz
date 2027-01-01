@@ -76,7 +76,6 @@ describe('ValueNoise', () => {
       { gridSize: [8, 8, 8], samples: 3000 },
       { gridSize: Array<number>(10).fill(2), samples: 300 },
     ])('should stay within [-1, 1] for $gridSize', ({ gridSize, samples }) => {
-      // A negative seed drives the shared generator below zero
       for (const seed of [5, -100, -987654]) {
         const noise = new ValueNoise({ seed, gridSize });
         for (const point of samplePoints(samples, gridSize.length)) {

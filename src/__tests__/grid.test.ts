@@ -1,6 +1,98 @@
 import { describe, expect, it } from 'vitest';
 
-import { generateGradientGrid, getGradientAt, normalizeVector, type GradientVector } from '../grid';
+import {
+  createSeededRNG,
+  generateGradientGrid,
+  getGradientAt,
+  normalizeVector,
+  type GradientVector,
+} from '../grid';
+import { PerlinNoise, ValueNoise } from '../index';
+
+/** The first `count` draws for a seed */
+function draws(seed: number, count: number): number[] {
+  const rng = createSeededRNG(seed);
+  return Array.from({ length: count }, () => rng());
+}
+
+describe('createSeededRNG', () => {
+  const seeds = [
+    -987654,
+    -100,
+    -1.5,
+    -1,
+    -0,
+    0,
+    0.5,
+    1,
+    42,
+    233280,
+    2 ** 32,
+    2 ** 32 + 1,
+    -(2 ** 53),
+    Number.MIN_VALUE,
+    Number.MAX_VALUE,
+    Infinity,
+    -Infinity,
+    NaN,
+  ];
+
+  it.each(seeds)('should draw values in [0, 1) for seed %d', (seed) => {
+    const values = draws(seed, 10000);
+    expect(values.every((value) => value >= 0 && value < 1)).toBe(true);
+    // Spread over the whole interval
+    expect(Math.min(...values)).toBeLessThan(0.01);
+    expect(Math.max(...values)).toBeGreaterThan(0.99);
+  });
+
+  it('should give a different sequence for each seed, -0 being 0', () => {
+    const distinct = seeds.filter((seed) => !Object.is(seed, -0));
+    const sequences = new Set(distinct.map((seed) => draws(seed, 4).join()));
+    expect(sequences.size).toBe(distinct.length);
+    expect(draws(-0, 4)).toEqual(draws(0, 4));
+  });
+
+  // The same values on every machine: they define the noise of a given seed.
+  // Seed 0 hashes to state 0, so its values are those of the reference mulberry32
+  it.each([
+    [0, [0.26642920868471265, 0.0003297457005828619, 0.2232720274478197]],
+    [42, [0.792477018199861, 0.607785802334547, 0.8593450838234276]],
+    [-1.5, [0.7026250720955431, 0.27140995929948986, 0.4505052666645497]],
+    [NaN, [0.43170515866950154, 0.7169491250533611, 0.9182196657638997]],
+  ])('should keep the same sequence for seed %d', (seed, expected) => {
+    expect(draws(seed, expected.length)).toEqual(expected);
+  });
+
+  it('should not repeat itself while filling the default 3D grid', () => {
+    // 64 cells, so 65 points per axis, and 3 components per gradient
+    const count = 65 ** 3 * 3;
+    expect(count).toBeGreaterThan(233280);
+    const values = draws(42, count);
+    // A repeating sequence would come back to its first values (a single value may recur by chance)
+    const restarts = values.filter(
+      (value, i) =>
+        value === values[0] && values[i + 1] === values[1] && values[i + 2] === values[2],
+    );
+    expect(restarts).toHaveLength(1);
+  });
+});
+
+describe('seeds', () => {
+  it.each([-1, -100, -987654])(
+    'should draw 1D gradients of both signs with negative seed %d',
+    (seed) => {
+      const gradients = [...generateGradientGrid(1, [64], seed).values()] as number[];
+      expect(gradients.some((gradient) => gradient > 0)).toBe(true);
+      expect(gradients.some((gradient) => gradient < 0)).toBe(true);
+    },
+  );
+
+  it.each([PerlinNoise, ValueNoise])('should give different %o for seeds 233280 apart', (Noise) => {
+    const options = { gridSize: [8, 8] };
+    const value = new Noise({ ...options, seed: 42 }).noise([1.5, 2.25]);
+    expect(new Noise({ ...options, seed: 42 + 233280 }).noise([1.5, 2.25])).not.toBe(value);
+  });
+});
 
 describe('normalizeVector', () => {
   it('should normalize a vector to unit length', () => {
