@@ -24,7 +24,7 @@ features:
   - title: Tileable
     details: Coordinates wrap around the grid, so patterns repeat seamlessly.
   - title: Natural-looking
-    details: Built-in fractional Brownian motion (fBm) for coastlines, clouds and mountains.
+    details: Built-in fractional Brownian motion (fBm), with ridged, turbulence and billow variants, for coastlines, clouds and mountains.
   - title: ESM and CommonJS
     details: Fully typed, with both module formats and no runtime dependency.
   - title: Fully tested

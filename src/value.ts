@@ -2,7 +2,7 @@
  * Value noise: random scalar values at the grid vertices, interpolated with smoothstep
  */
 
-import { fractalSum, type FBMOptions } from './fractal.js';
+import { fbm, type FBMOptions, type NoiseGenerator } from './fractal.js';
 import { createSeededRNG, randomRange } from './grid.js';
 import { interpolateScalarValues } from './interpolation.js';
 import { assert2D, resolveOptions, wrapCoordinates, type PerlinNoiseOptions } from './lattice.js';
@@ -31,7 +31,7 @@ function generateValueGrid(size: number[], seed: number): Float64Array {
 /**
  * ValueNoise class for generating value noise
  */
-export class ValueNoise {
+export class ValueNoise implements NoiseGenerator {
   private readonly grid: Float64Array;
   private readonly gridSize: number[];
   private readonly dimension: number;
@@ -81,11 +81,12 @@ export class ValueNoise {
    * amplitudes, normalized by the total amplitude
    *
    * @param coordinates - Array of coordinates, length must match grid dimension
-   * @param options - fBm options (octaves, lacunarity, persistence)
-   * @returns Normalized fBm value in the range [-1, 1]
+   * @param options - fBm options (octaves, lacunarity, persistence, type)
+   * @returns Normalized fBm value, in [-1, 1], or in [0, 1] for the 'ridged' and
+   * 'turbulence' types
    */
   fbm(coordinates: number[], options?: FBMOptions): number {
-    return fractalSum((point) => this.noise(point), coordinates, options);
+    return fbm(this, coordinates, options);
   }
 
   /**
@@ -95,8 +96,8 @@ export class ValueNoise {
    *
    * @param x - X coordinate
    * @param y - Y coordinate
-   * @param options - fBm options (octaves, lacunarity, persistence)
-   * @returns Normalized fBm value in the range [-1, 1]
+   * @param options - fBm options (octaves, lacunarity, persistence, type)
+   * @returns Normalized fBm value, in the same range as `fbm`
    */
   fbm2D(x: number, y: number, options?: FBMOptions): number {
     assert2D('fbm2D', this.dimension);

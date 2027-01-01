@@ -42,8 +42,38 @@ const terrain = elevation < -0.1 ? 'sea' : elevation < 0.3 ? 'land' : 'mountain'
 | `octaves`     | `4`     | Number of layers. More octaves add finer detail, at a higher cost |
 | `lacunarity`  | `2`     | Frequency multiplier between octaves                              |
 | `persistence` | `0.5`   | Amplitude multiplier between octaves. Lower is smoother           |
+| `type`        | `'fbm'` | How each octave is transformed before the sum (see below)         |
 
-The result is normalized, so it stays in the same range as `noise()`. Use the [playground](./playground) to see each option at work.
+The result is normalized by the total amplitude. Use the [playground](./playground) to see each option at work.
+
+### Fractal variants
+
+`type` changes what each octave contributes, `n` being its noise value:
+
+| `type`         | Per octave   | Range     | Look                                       |
+| -------------- | ------------ | --------- | ------------------------------------------ |
+| `'fbm'`        | `n`          | `[-1, 1]` | Natural relief, the default                |
+| `'ridged'`     | `1 - \|n\|`  | `[0, 1]`  | Sharp crests: mountain ridges, veins       |
+| `'turbulence'` | `\|n\|`      | `[0, 1]`  | Creases: smoke, marble, fire               |
+| `'billow'`     | `2\|n\| - 1` | `[-1, 1]` | Rounded bumps: clouds, turbulence rescaled |
+
+```ts
+const ridges = noise.fbm2D(x, y, { octaves: 5, type: 'ridged' }); // in [0, 1]
+```
+
+The ranges assume that the noise itself stays in `[-1, 1]`; `PerlinNoise` can slightly exceed it above 4 dimensions.
+
+### With any generator
+
+The `fbm` function does the same sum for any `NoiseGenerator`, an object with `noise(coordinates)` and `noise2D(x, y)` methods. `PerlinNoise`, `ValueNoise` and your own classes qualify:
+
+```ts
+import { fbm, ValueNoise } from '@arvarus/trouz';
+
+const value = fbm(new ValueNoise({ seed: 42 }), [1.5, 2.5, 3.5], { type: 'turbulence' });
+```
+
+With a tileable generator and an integer `lacunarity`, the result is tileable too, whatever the type.
 
 ## Value noise
 

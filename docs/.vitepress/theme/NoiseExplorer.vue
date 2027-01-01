@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PerlinNoise, ValueNoise } from '@arvarus/trouz';
+import { PerlinNoise, ValueNoise, type FractalType } from '@arvarus/trouz';
 import { computed, onMounted, ref, watch } from 'vue';
 
 const SIZE = 128;
@@ -10,9 +10,19 @@ const ALGORITHMS = {
   value: { name: 'Value noise', className: 'ValueNoise', Noise: ValueNoise },
 };
 
+// `display` holds the values drawn with the first and last colours of the palette. The |noise| of
+// turbulence and billow rarely gets past half of their range, so only that half is spread over it.
+const FRACTAL_TYPES: Record<FractalType, { name: string; display: [number, number] }> = {
+  fbm: { name: 'fBm', display: [-1, 1] },
+  ridged: { name: 'Ridged', display: [0, 1] },
+  turbulence: { name: 'Turbulence', display: [0, 0.5] },
+  billow: { name: 'Billow', display: [-1, 0] },
+};
+
 const algorithm = ref<keyof typeof ALGORITHMS>('perlin');
 const seed = ref(42);
 const mode = ref<'noise' | 'fbm'>('fbm');
+const fractalType = ref<FractalType>('fbm');
 const cells = ref(4);
 const octaves = ref(5);
 const lacunarity = ref(2);
@@ -62,13 +72,15 @@ function draw() {
     octaves: octaves.value,
     lacunarity: lacunarity.value,
     persistence: persistence.value,
+    type: fractalType.value,
   };
+  const [low, high] = mode.value === 'fbm' ? FRACTAL_TYPES[fractalType.value].display : [-1, 1];
   for (let py = 0; py < SIZE; py++) {
     for (let px = 0; px < SIZE; px++) {
       const x = (px / SIZE) * cells.value;
       const y = (py / SIZE) * cells.value;
       const value = mode.value === 'fbm' ? instance.fbm2D(x, y, options) : instance.noise2D(x, y);
-      const t = Math.max(0, Math.min(1, (value + 1) / 2));
+      const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
       const [r, g, b] = palette.value === 'terrain' ? terrainColor(t) : [t * 255, t * 255, t * 255];
       const i = (py * SIZE + px) * 4;
       image.data[i] = r;
@@ -88,7 +100,10 @@ function schedule() {
 }
 
 onMounted(draw);
-watch([algorithm, seed, mode, cells, octaves, lacunarity, persistence, palette], schedule);
+watch(
+  [algorithm, seed, mode, fractalType, cells, octaves, lacunarity, persistence, palette],
+  schedule,
+);
 
 function randomSeed() {
   seed.value = Math.floor(Math.random() * 1_000_000);
@@ -97,7 +112,7 @@ function randomSeed() {
 const snippet = computed(() => {
   const call =
     mode.value === 'fbm'
-      ? `noise.fbm2D(x, y, { octaves: ${octaves.value}, lacunarity: ${lacunarity.value}, persistence: ${persistence.value} })`
+      ? `noise.fbm2D(x, y, { octaves: ${octaves.value}, lacunarity: ${lacunarity.value}, persistence: ${persistence.value}, type: '${fractalType.value}' })`
       : 'noise.noise2D(x, y)';
   return `const noise = new ${selected.value.className}({ seed: ${seed.value}, gridSize: [${GRID}, ${GRID}] });\nconst value = ${call}; // x, y in 0..${cells.value}`;
 });
@@ -140,6 +155,14 @@ const snippet = computed(() => {
         <input v-model.number="cells" type="range" min="1" max="16" step="1" />
       </label>
       <template v-if="mode === 'fbm'">
+        <label>
+          Fractal type
+          <select v-model="fractalType">
+            <option v-for="(option, key) in FRACTAL_TYPES" :key="key" :value="key">
+              {{ option.name }}
+            </option>
+          </select>
+        </label>
         <label>
           Octaves: {{ octaves }}
           <input v-model.number="octaves" type="range" min="1" max="8" step="1" />

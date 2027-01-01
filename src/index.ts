@@ -7,17 +7,17 @@ import { generateGradientGrid } from './grid.js';
 import type { GradientVector } from './grid.js';
 import { calculateScalarValues } from './scalar.js';
 import { interpolateScalarValues } from './interpolation.js';
-import { fractalSum, type FBMOptions } from './fractal.js';
+import { fbm, type FBMOptions, type NoiseGenerator } from './fractal.js';
 import { assert2D, resolveOptions, wrapCoordinates, type PerlinNoiseOptions } from './lattice.js';
 
-export type { FBMOptions } from './fractal.js';
+export { fbm, type FBMOptions, type FractalType, type NoiseGenerator } from './fractal.js';
 export type { PerlinNoiseOptions } from './lattice.js';
 export { ValueNoise, type ValueNoiseOptions } from './value.js';
 
 /**
  * PerlinNoise class for generating Perlin noise values
  */
-export class PerlinNoise {
+export class PerlinNoise implements NoiseGenerator {
   private readonly grid: Map<string, GradientVector>;
   private readonly seed: number;
   private readonly gridSize: number[];
@@ -73,15 +73,16 @@ export class PerlinNoise {
    * amplitudes, producing more natural-looking results than a single octave
    * (e.g. irregular coastlines on terrain maps)
    *
-   * The result is normalized by the total amplitude, so it stays in the same
-   * range as `noise`, approximately [-1, 1]
+   * The result is normalized by the total amplitude. Same as the `fbm` function
+   * applied to this instance
    *
    * @param coordinates - Array of coordinates, length must match grid dimension
-   * @param options - fBm options (octaves, lacunarity, persistence)
-   * @returns Normalized fBm value in the range approximately [-1, 1]
+   * @param options - fBm options (octaves, lacunarity, persistence, type)
+   * @returns Normalized fBm value, approximately in [-1, 1], or in [0, 1] for
+   * the 'ridged' and 'turbulence' types
    */
   fbm(coordinates: number[], options?: FBMOptions): number {
-    return fractalSum((point) => this.noise(point), coordinates, options);
+    return fbm(this, coordinates, options);
   }
 
   /**
@@ -91,8 +92,8 @@ export class PerlinNoise {
    *
    * @param x - X coordinate
    * @param y - Y coordinate
-   * @param options - fBm options (octaves, lacunarity, persistence)
-   * @returns Normalized fBm value in the range approximately [-1, 1]
+   * @param options - fBm options (octaves, lacunarity, persistence, type)
+   * @returns Normalized fBm value, in the same range as `fbm`
    */
   fbm2D(x: number, y: number, options?: FBMOptions): number {
     assert2D('fbm2D', this.dimension);

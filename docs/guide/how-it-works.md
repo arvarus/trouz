@@ -31,6 +31,8 @@ amplitude_k = persistence^k
 
 Dividing by the total amplitude keeps the result in the same range as a single octave.
 
+The [fractal variants](./getting-started#fractal-variants) apply a function to each noise value before the sum: `1 − |n|` (ridged), `|n|` (turbulence) or `2|n| − 1` (billow). The absolute value folds the noise where it crosses zero, which creates the sharp lines typical of these variants.
+
 ## A 1D example
 
 In one dimension the whole mechanism is visible: values are zero on whole numbers, and smooth in between. Add octaves to see detail build up.
