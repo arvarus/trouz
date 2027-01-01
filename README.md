@@ -67,6 +67,15 @@ const elevation = noise.fbm2D(x, y, { octaves: 4, lacunarity: 2, persistence: 0.
 const terrain = elevation < -0.1 ? 'sea' : elevation < 0.3 ? 'land' : 'mountain';
 ```
 
+The `type` option gives fractal variants (`'ridged'`, `'turbulence'`, `'billow'`, see [`FBMOptions`](#fbmoptions)), and the [`fbm`](#fbm) function applies the same sum to any noise generator:
+
+```typescript
+import { fbm, ValueNoise } from '@arvarus/trouz';
+
+const ridges = noise.fbm2D(x, y, { type: 'ridged' }); // in [0, 1]
+const smoke = fbm(new ValueNoise({ seed: 42 }), [x, y, z], { type: 'turbulence' });
+```
+
 ### Using a Fixed Seed for Reproducible Results
 
 ```typescript
@@ -198,10 +207,11 @@ Generates a fractional Brownian motion (fBm) value by summing several octaves of
   - `octaves?: number` - Number of noise layers to sum. Default: `4`. Must be a positive integer.
   - `lacunarity?: number` - Frequency multiplier between successive octaves. Default: `2`. Must be positive. With integer values the summed noise still wraps seamlessly.
   - `persistence?: number` - Amplitude multiplier between successive octaves. Default: `0.5`. Must be positive.
+  - `type?: FractalType` - Fractal variant, see [`FBMOptions`](#fbmoptions). Default: `'fbm'`.
 
 **Returns:**
 
-- `number` - fBm value normalized by the total amplitude, approximately in the range `[-1, 1]`
+- `number` - fBm value normalized by the total amplitude, approximately in the range `[-1, 1]`, or `[0, 1]` for the `'ridged'` and `'turbulence'` types
 
 **Example:**
 
@@ -213,7 +223,7 @@ const value = noise.fbm([10.5, 20.3], { octaves: 6, persistence: 0.4 });
 
 **Throws:**
 
-- `Error` - If `octaves` is not a positive integer, or `lacunarity` or `persistence` is not a positive number
+- `Error` - If `octaves` is not a positive integer, `lacunarity` or `persistence` is not a positive number, or `type` is unknown
 - `Error` - If the coordinates array length doesn't match the grid dimension
 
 ##### `fbm2D(x: number, y: number, options?: FBMOptions): number`
@@ -228,7 +238,7 @@ Convenience method over `fbm` for the common 2D case. Requires the instance to h
 
 **Returns:**
 
-- `number` - fBm value approximately in the range `[-1, 1]`, identical to `fbm([x, y], options)`
+- `number` - fBm value, identical to `fbm([x, y], options)`
 
 **Throws:**
 
@@ -248,7 +258,7 @@ The options, defaults, validations and errors are the same as for [`PerlinNoise`
 | ---------------------------- | ---------------------------------------------------------------------------------------- |
 | `noise(coordinates)`         | Noise value in `[-1, 1]`. At integer coordinates it is the vertex value, usually not `0` |
 | `noise2D(x, y)`              | Same as `noise([x, y])`; requires a 2D grid                                              |
-| `fbm(coordinates, options?)` | fBm value in `[-1, 1]`, with the same [`FBMOptions`](#fbmoptions) as `PerlinNoise`       |
+| `fbm(coordinates, options?)` | fBm value, with the same [`FBMOptions`](#fbmoptions) and ranges as `PerlinNoise`         |
 | `fbm2D(x, y, options?)`      | Same as `fbm([x, y], options)`; requires a 2D grid                                       |
 
 The methods throw in the same cases as their `PerlinNoise` counterparts.
@@ -256,6 +266,25 @@ The methods throw in the same cases as their `PerlinNoise` counterparts.
 ### `ValueNoiseOptions`
 
 Configuration type for the `ValueNoise` constructor, identical to `PerlinNoiseOptions`.
+
+### `fbm`
+
+```typescript
+fbm(generator: NoiseGenerator, coordinates: number[], options?: FBMOptions): number
+```
+
+Sums octaves of any noise generator, with the same options, ranges and errors as the `fbm` method of the classes, which delegates to it. The coordinates are scaled for each octave and passed to `generator.noise`, which validates them. With a tileable generator and an integer `lacunarity`, the result is tileable for every `type`.
+
+### `NoiseGenerator`
+
+Interface of the noise sources accepted by `fbm`. `PerlinNoise` and `ValueNoise` implement it.
+
+```typescript
+interface NoiseGenerator {
+  noise(coordinates: number[]): number;
+  noise2D(x: number, y: number): number;
+}
+```
 
 ### `PerlinNoiseOptions`
 
@@ -275,13 +304,16 @@ interface PerlinNoiseOptions {
 
 ### `FBMOptions`
 
-Configuration interface for the `fbm` and `fbm2D` methods of both classes.
+Configuration interface for the `fbm` function and for the `fbm` and `fbm2D` methods of both classes.
 
 ```typescript
+type FractalType = 'fbm' | 'ridged' | 'turbulence' | 'billow';
+
 interface FBMOptions {
   octaves?: number;
   lacunarity?: number;
   persistence?: number;
+  type?: FractalType;
 }
 ```
 
@@ -290,6 +322,16 @@ interface FBMOptions {
 - `octaves?: number` - Number of noise layers to sum. Default: `4`. More octaves add finer detail at increasing computational cost.
 - `lacunarity?: number` - Frequency multiplier between successive octaves. Default: `2`.
 - `persistence?: number` - Amplitude multiplier between successive octaves. Default: `0.5`. Lower values make higher octaves fade faster, giving smoother results.
+- `type?: FractalType` - Transformation of each octave's noise value `n` before the weighted sum. Default: `'fbm'`.
+
+| `type`         | Per octave   | Range of the result |
+| -------------- | ------------ | ------------------- |
+| `'fbm'`        | `n`          | `[-1, 1]`           |
+| `'ridged'`     | `1 - \|n\|`  | `[0, 1]`            |
+| `'turbulence'` | `\|n\|`      | `[0, 1]`            |
+| `'billow'`     | `2\|n\| - 1` | `[-1, 1]`           |
+
+The ranges hold as long as the noise stays in `[-1, 1]`; `PerlinNoise` can slightly exceed it above 4 dimensions, and so can the result.
 
 ## Migrating from `@arvarus/perlin-noise`
 
@@ -308,7 +350,7 @@ npm install @arvarus/trouz
 ## Migrating from 0.x
 
 - **Noise values changed**: version 0.x interpolated dimensions in reversed order, which made the noise discontinuous across cell boundaries. This is fixed in 1.0, so values generated for a given seed differ from 0.x.
-- **Trimmed exports**: the internal helpers `generateGradientGrid`, `getGradientAt`, `GridDimension` and `GradientVector` are no longer exported from the package root. The public API is `PerlinNoise`, `ValueNoise`, `PerlinNoiseOptions`, `ValueNoiseOptions` and `FBMOptions`.
+- **Trimmed exports**: the internal helpers `generateGradientGrid`, `getGradientAt`, `GridDimension` and `GradientVector` are no longer exported from the package root. The public API is `PerlinNoise`, `ValueNoise`, `PerlinNoiseOptions`, `ValueNoiseOptions`, `FBMOptions`, `FractalType`, `NoiseGenerator` and `fbm`.
 
 ## Development
 
