@@ -45,6 +45,20 @@ const terrain = elevation < -0.1 ? 'sea' : elevation < 0.3 ? 'land' : 'mountain'
 
 The result is normalized, so it stays in the same range as `noise()`. Use the [playground](./playground) to see each option at work.
 
+## Value noise
+
+`ValueNoise` is a drop-in alternative to `PerlinNoise`, with the same options and methods:
+
+```ts
+import { ValueNoise } from '@arvarus/trouz';
+
+const noise = new ValueNoise({ seed: 42, gridSize: [64, 64] });
+
+const value = noise.noise2D(10.5, 20.3); // in [-1, 1]
+```
+
+It places a random value, rather than a gradient, at each grid node. The result is simpler and blockier, with features aligned on the grid, and it is not `0` at integer coordinates. See [how it works](./how-it-works#value-noise).
+
 ## Reproducible and tileable
 
 ```ts
@@ -58,4 +72,4 @@ Coordinates wrap around the grid: with `gridSize: [16, 16]`, `noise([17.5, 3])` 
 
 ## Errors
 
-The constructor throws if `gridSize` has fewer than 1 or more than 10 entries, or anything other than positive integers. `noise()` throws if the number of coordinates does not match the grid dimension, and `noise2D()` and `fbm2D()` throw on a grid that is not 2D. See the [API reference](/reference/api/) for the full contract.
+Both classes share the same errors. The constructor throws if `gridSize` has fewer than 1 or more than 10 entries, or anything other than positive integers. `noise()` throws if the number of coordinates does not match the grid dimension, and `noise2D()` and `fbm2D()` throw on a grid that is not 2D. See the [API reference](/reference/api/) for the full contract.
